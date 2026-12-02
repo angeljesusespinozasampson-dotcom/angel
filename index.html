@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090d" />
+  <title>DramaEnCorto - Minidramas Verticales</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    :root {
+      --bg: #09090d;
+      --surface: #13131b;
+      --surface-2: #1c1c28;
+      --primary: #ff2a55;
+      --primary-glow: rgba(255, 42, 85, 0.35);
+      --gold: #f5b942;
+      --text: #f5f5f7;
+      --muted: #9898a8;
+      --border: rgba(255, 255, 255, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 78px;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(9, 9, 13, 0.94);
+      backdrop-filter: blur(12px);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--primary), #ff6b3d);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    .coin-pill {
+      background: rgba(245, 185, 66, 0.14);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      color: var(--gold);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .search-wrap { padding: 12px 16px 6px; }
+
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .hero {
+      margin: 6px 16px 18px;
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+      height: 230px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      cursor: pointer;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      filter: brightness(0.75);
+    }
+
+    .hero-overlay {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(to top, rgba(9,9,13,0.98) 18%, rgba(9,9,13,0.5) 70%, transparent 100%);
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .hero-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .hero-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .hero-btn {
+      background: #fff;
+      color: #09090d;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .section-header {
+      padding: 4px 16px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title { font-size: 1.05rem; font-weight: 800; }
+    .section-sub { font-size: 0.78rem; color: var(--muted); }
+
+    .drama-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      padding: 0 16px;
+    }
+
+    .drama-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .poster-wrap {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      width: 100%;
+      background: var(--surface-2);
+    }
+
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .poster-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(9, 9, 13, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+
+    .poster-views {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .card-body { padding: 10px; }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    .card-eps { font-size: 0.75rem; color: var(--muted); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.84);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .sheet {
+      background: var(--surface);
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px 26px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+    }
+
+    .sheet-top { display: flex; gap: 14px; margin-bottom: 14px; }
+
+    .sheet-poster {
+      width: 92px;
+      aspect-ratio: 9 / 16;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .sheet-info h2 { font-size: 1.08rem; font-weight: 800; margin-bottom: 6px; }
+    .sheet-info p { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+
+    .close-btn {
+      margin-left: auto;
+      background: var(--surface-2);
+      border: none;
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ep-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .ep-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .ep-btn.active {
+      border-color: var(--primary);
+      background: rgba(255, 42, 85, 0.2);
+    }
+
+    .ep-lock {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: 0.68rem;
+      color: var(--gold);
+    }
+
+    .player-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 80;
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .player-overlay.open { display: flex; }
+
+    .player-stage {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      background: #0b0b12;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video#dramaVideo, canvas#dramaCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .pause-indicator {
+      position: absolute;
+      z-index: 9;
+      background: rgba(0, 0, 0, 0.65);
+      border: 2px solid rgba(255,255,255,0.4);
+      color: #fff;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      pointer-events: none;
+    }
+
+    .pause-indicator.show { display: flex; }
+
+    .player-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 12;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
+    }
+
+    .player-back, .speed-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .player-title-box {
+      text-align: center;
+      flex: 1;
+      padding: 0 10px;
+      overflow: hidden;
+    }
+
+    .player-series-name {
+      font-size: 0.85rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-ep-name { font-size: 0.74rem; color: #d0d0dc; }
+
+    .player-side-actions {
+      position: absolute;
+      right: 12px;
+      bottom: 155px;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .side-action {
+      background: rgba(19, 19, 27, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .player-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 12;
+      padding: 16px;
+      background: linear-gradient(to top, rgba(0,0,0,0.95) 25%, transparent);
+    }
+
+    .subtitle-box {
+      text-align: center;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: #fff;
+      line-height: 1.35;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.74rem;
+      color: #ddd;
+    }
+
+    input[type="range"].seek-bar {
+      flex: 1;
+      accent-color: var(--primary);
+      height: 4px;
+    }
+
+    .player-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .ctrl-btn {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.15);
+      border: none;
+      color: #fff;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .ctrl-btn.primary { background: var(--primary); }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    .studio-card {
+      background: var(--surface);
+      margin: 14px 16px;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .studio-card h3 { font-size: 1rem; margin-bottom: 6px; }
+    .studio-card p { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+
+    .form-control {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .btn-full {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(13, 13, 19, 0.96);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 9px 0 12px;
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-item.active { color: var(--primary); }
+    .nav-icon { font-size: 1.2rem; }
+
+    .unlock-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      width: 88%;
+      max-width: 360px;
+      text-align: center;
+      margin: auto;
+    }
+
+    .unlock-box h3 { margin-bottom: 8px; font-size: 1.05rem; }
+    .unlock-box p { font-size: 0.84rem; color: var(--muted); margin-bottom: 16px; }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #232332;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      z-index: 120;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span>DramaEnCorto</span>
+      <span class="brand-badge">WEB</span>
+    </div>
+    <div class="coin-pill" onclick="addFreeCoins()">
+      <span>🪙</span>
+      <span id="coinCount">120</span>
+      <span>+</span>
+    </div>
+  </header>
+
+  <main id="viewHome" class="view-section active">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" class="search-input" placeholder="Buscar minidrama..." oninput="renderCatalog()" />
+    </div>
+
+    <div class="chips">
+      <button class="chip active" onclick="setCategory('all', this)">Todo</button>
+      <button class="chip" onclick="setCategory('Top #1', this)">🔥 Top #1</button>
+      <button class="chip" onclick="setCategory('Doblado', this)">🎙️ Doblado</button>
+      <button class="chip" onclick="setCategory('Original IA', this)">🎬 Original IA</button>
+    </div>
+
+    <section class="hero" onclick="openSeriesModal(seriesList[0].id)">
+      <img id="heroImg" class="hero-bg" alt="Destacado" />
+      <div class="hero-overlay">
+        <span class="hero-tag" id="heroTag">TOP #1 • DOBLADO</span>
+        <h1 class="hero-title" id="heroTitle">La Doble Vida de Mi Marido Multimillonario</h1>
+        <p class="hero-meta" id="heroMeta">1 Episodio disponible • 26.3M vistas</p>
+        <button class="hero-btn" onclick="event.stopPropagation(); playEpisode(seriesList[0].id, 0)">▶ Ver Episodio 1</button>
+      </div>
+    </section>
+
+    <div class="section-header">
+      <span class="section-title">Cartelera de Minidramas</span>
+      <span class="section-sub" id="seriesCounter">3 series</span>
+    </div>
+
+    <div class="drama-grid" id="dramaGrid"></div>
+  </main>
+
+  <section id="viewStudio" class="view-section">
+    <div class="studio-card">
+      <h3>🎬 Probar o Agregar Capítulo</h3>
+      <p>Sube un video desde tu teléfono para probarlo al instante o pega una URL directa.</p>
+      <div class="form-group">
+        <label>Minidrama</label>
+        <select id="studioSeriesSelect" class="form-control"></select>
+      </div>
+      <div class="form-group">
+        <label>Título del Episodio</label>
+        <input type="text" id="epTitleInput" class="form-control" placeholder="Ej. Episodio 2 - La boda secreta" />
+      </div>
+      <div class="form-group">
+        <label>Selecciona video de tu teléfono</label>
+        <input type="file" id="epFileInput" class="form-control" accept="video/*" />
+      </div>
+      <div class="form-group">
+        <label>O enlace directo (.mp4 / .m3u8)</label>
+        <input type="url" id="epUrlInput" class="form-control" placeholder="double_life_ep2.mp4" />
+      </div>
+      <div class="form-group">
+        <label>Acceso</label>
+        <select id="epFreeSelect" class="form-control">
+          <option value="true">Gratis</option>
+          <option value="false">Bloqueado (20 monedas)</option>
+        </select>
+      </div>
+      <button class="btn-full" onclick="addEpisodeToSeries()">+ Guardar Capítulo</button>
+    </div>
+
+    <div class="studio-card">
+      <h3>✨ Crear Nuevo Minidrama</h3>
+      <div class="form-group">
+        <label>Nombre de la serie</label>
+        <input type="text" id="newSeriesTitle" class="form-control" placeholder="Ej. Venganza en la Mansión" />
+      </div>
+      <div class="form-group">
+        <label>Categoría</label>
+        <select id="newSeriesCat" class="form-control">
+          <option value="Doblado">Doblado</option>
+          <option value="Original IA">Original IA</option>
+          <option value="Top #1">Top #1</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Sinopsis</label>
+        <input type="text" id="newSeriesDesc" class="form-control" placeholder="Descripción corta..." />
+      </div>
+      <div class="form-group">
+        <label>Portada desde galería (opcional)</label>
+        <input type="file" id="newSeriesCoverFile" class="form-control" accept="image/*" />
+      </div>
+      <button class="btn-full" onclick="createNewSeries()">+ Crear Minidrama</button>
+      <button class="btn-secondary" onclick="resetDemoData()">Restaurar catálogo base</button>
+    </div>
+  </section>
+
+  <div id="seriesModal" class="modal-backdrop" onclick="closeSeriesModal(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="sheet-top">
+        <img id="modalPoster" class="sheet-poster" alt="Portada" />
+        <div class="sheet-info">
+          <h2 id="modalTitle">Título</h2>
+          <p id="modalDesc">Sinopsis</p>
+        </div>
+        <button class="close-btn" onclick="closeSeriesModal()">✕</button>
+      </div>
+      <div class="section-header" style="padding: 6px 0 0;">
+        <span class="section-title" style="font-size:0.95rem;">Episodios</span>
+        <span class="section-sub" id="modalEpCount">0 caps</span>
+      </div>
+      <div class="ep-grid" id="modalEpGrid"></div>
+    </div>
+  </div>
+
+  <div id="unlockModal" class="modal-backdrop" onclick="closeUnlockModal()">
+    <div class="unlock-box" onclick="event.stopPropagation()">
+      <h3>🔒 Episodio Bloqueado</h3>
+      <p id="unlockText">Desbloquea este capítulo con 20 monedas o recompensa gratis.</p>
+      <button class="btn-full" onclick="confirmCoinUnlock()">Desbloquear con 20 🪙</button>
+      <button class="btn-secondary" onclick="confirmAdUnlock()">🎬 Simular Anuncio (Gratis)</button>
+    </div>
+  </div>
+
+  <div id="playerOverlay" class="player-overlay">
+    <div class="player-stage" onclick="togglePlayPause()">
+      <canvas id="dramaCanvas" width="540" height="960"></canvas>
+      <video id="dramaVideo" playsinline webkit-playsinline style="display:none;"></video>
+      <div id="pauseIndicator" class="pause-indicator">⏸</div>
+
+      <div class="player-top" onclick="event.stopPropagation()">
+        <button class="player-back" onclick="closePlayer()">← Salir</button>
+        <div class="player-title-box">
+          <div class="player-series-name" id="playerSeriesName">Serie</div>
+          <div class="player-ep-name" id="playerEpName">Episodio 1</div>
+        </div>
+        <button class="speed-btn" id="speedBtn" onclick="cycleSpeed()">1.0x</button>
+      </div>
+
+      <div class="player-side-actions" onclick="event.stopPropagation()">
+        <button class="side-action" onclick="toggleLike(this)">
+          <span>🤍</span>
+          <span>Like</span>
+        </button>
+        <button class="side-action" onclick="openSeriesModal(activeSeriesId)">
+          <span>📑</span>
+          <span>Caps</span>
+        </button>
+      </div>
+
+      <div class="player-bottom" onclick="event.stopPropagation()">
+        <div class="subtitle-box" id="playerSubtitle">Cargando episodio...</div>
+        <div class="progress-row">
+          <span id="currentTimeLabel">0:00</span>
+          <input type="range" id="seekBar" class="seek-bar" min="0" max="100" value="0" oninput="seekPlayback(this.value)" />
+          <span id="durationLabel">0:00</span>
+        </div>
+        <div class="player-controls">
+          <button class="ctrl-btn" onclick="prevEpisode()">⏮ Anterior</button>
+          <button class="ctrl-btn primary" onclick="nextEpisode()">Siguiente Cap. ⏭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="navHome" onclick="switchTab('home')">
+      <span class="nav-icon">🎬</span>
+      <span>Explorar</span>
+    </button>
+    <button class="nav-item" id="navStudio" onclick="switchTab('studio')">
+      <span class="nav-icon">➕</span>
+      <span>Estudio</span>
+    </button>
+  </nav>
+
+  <script>
+    function makePosterSVG(title, subtitle, c1, c2, badge) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="540" height="960" viewBox="0 0 540 960">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+            <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="35%" stop-color="rgba(0,0,0,0)"/>
+              <stop offset="100%" stop-color="rgba(9,9,13,0.96)"/>
+            </linearGradient>
+          </defs>
+          <rect width="540" height="960" fill="url(#g)"/>
+          <circle cx="270" cy="310" r="150" fill="rgba(255,255,255,0.08)"/>
+          <circle cx="270" cy="285" r="60" fill="rgba(255,255,255,0.22)"/>
+          <path d="M150 510 C150 420, 390 420, 390 510 Z" fill="rgba(255,255,255,0.22)"/>
+          <rect width="540" height="960" fill="url(#fade)"/>
+          <rect x="28" y="28" rx="10" ry="10" width="170" height="38" fill="#ff2a55"/>
+          <text x="113" y="53" fill="#ffffff" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="middle">${badge}</text>
+          <text x="270" y="790" fill="#f5b942" font-family="Arial, sans-serif" font-size="20" font-weight="bold" text-anchor="middle">${subtitle}</text>
+          <text x="270" y="845" fill="#ffffff" font-family="Arial, sans-serif" font-size="30" font-weight="bold" text-anchor="middle">${title.slice(0, 24)}</text>
+          <text x="270" y="885" fill="#d0d0dc" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle">${title.slice(24, 52)}</text>
+        </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    const FALLBACK_COVERS = {
+      s1: makePosterSVG("LA DOBLE VIDA DE MI MARIDO", "REELSHORT • DOBLADO", "#3a1228", "#0d0d16", "TOP #1"),
+      s2: makePosterSVG("EL SOLDADO INVICTO", "SERIE ORIGINAL IA", "#10283d", "#0b0b12", "ORIGINAL IA"),
+      s3: makePosterSVG("CONTRATO CON EL HEREDERO", "DRAMA • ROMANCE", "#3b2312", "#0f0d14", "DOBLADO")
+    };
+
+    const DEFAULT_SERIES = [
+      {
+        id: "s1",
+        title: "La Doble Vida de Mi Marido Multimillonario",
+        category: "Top #1",
+        views: "26.3M",
+        theme: ["#3d1128", "#130b1c"],
+        desc: "Natalie acepta casarse con Sebastián Klein, supuesto expresidiario, a cambio de 50,000 dólares para salvar la vida de su madre enferma.",
+        cover: "double_life.jpg",
+        fallbackCover: FALLBACK_COVERS.s1,
+        episodes: [
+          {
+            num: 1,
+            title: "El trato por 50,000 dólares",
+            free: true,
+            url: "double_life_ep1.mp4",
+            lines: [
+              { speaker: "NATALIE", text: "Por favor papá, mamá necesita diálisis urgente... solo son cincuenta mil dólares." },
+              { speaker: "LAUREN", text: "Te daremos el dinero si te casas hoy mismo en mi lugar con Sebastián Klein." },
+              { speaker: "NATALIE", text: "¿El supuesto hijo ilegítimo y expresidiario de la familia Klein? Acepto." }
+            ]
+          }
+        ]
+      },
+      {
+        id: "s2",
+        title: "El Soldado Invicto que Todos Subestimaron",
+        category: "Original IA",
+        views: "1.4M",
+        theme: ["#0e2a42", "#090d16"],
+        desc: "Tras volver del frente con gloria oculta, intentan robarle sus medallas para dárselas a Julián.",
+        cover: FALLBACK_COVERS.s2,
+        fallbackCover: FALLBACK_COVERS.s2,
+        episodes: [
+          {
+            num: 1, title: "Las medallas robadas", free: true, url: "",
+            lines: [
+              { speaker: "COMANDANTE", text: "Esas condecoraciones le pertenecen a Julián, tú solo eres un estorbo." },
+              { speaker: "SOLDADO", text: "Cada cicatriz en mi pecho ganó esas medallas en el frente." }
+            ]
+          }
+        ]
+      },
+      {
+        id: "s3",
+        title: "Contrato Secreto con el Heredero",
+        category: "Doblado",
+        views: "8.9M",
+        theme: ["#3d2210", "#110c14"],
+        desc: "Para salvar el hospital de su familia, firma un acuerdo de un año con el heredero más frío de la ciudad.",
+        cover: FALLBACK_COVERS.s3,
+        fallbackCover: FALLBACK_COVERS.s3,
+        episodes: [
+          {
+            num: 1, title: "Firma aquí", free: true, url: "",
+            lines: [
+              { speaker: "HEREDERO", text: "Un año fingiendo frente a la junta y salvaré la clínica de tu padre." },
+              { speaker: "ELLA", text: "Acepto, pero jamás podrás controlar mis decisiones." }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let seriesList = JSON.parse(localStorage.getItem("dec_series_v4")) || DEFAULT_SERIES;
+    let coins = parseInt(localStorage.getItem("dec_coins_v4") || "120", 10);
+    let currentCategory = "all";
+    let activeSeriesId = null;
+    let activeEpIndex = 0;
+    let pendingUnlock = null;
+
+    let mode = "canvas";
+    let isPlaying = false;
+    let canvasAnimId = null;
+    let simElapsed = 0;
+    const simDuration = 12;
+    let lastTimestamp = 0;
+    let playbackRate = 1.0;
+    const speeds = [1.0, 1.25, 1.5];
+    let speedIdx = 0;
+    let hlsInstance = null;
+
+    const videoEl = document.getElementById("dramaVideo");
+    const canvasEl = document.getElementById("dramaCanvas");
+    const ctx = canvasEl.getContext("2d");
+
+    function saveState() {
+      localStorage.setItem("dec_series_v4", JSON.stringify(seriesList));
+      localStorage.setItem("dec_coins_v4", String(coins));
+      document.getElementById("coinCount").textContent = coins;
+      populateStudioSelect();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function addFreeCoins() {
+      coins += 40;
+      saveState();
+      showToast("+40 monedas añadidas 🪙");
+    }
+
+    function setCategory(cat, el) {
+      currentCategory = cat;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const grid = document.getElementById("dramaGrid");
+      grid.innerHTML = "";
+
+      const filtered = seriesList.filter(s => {
+        const matchCat = currentCategory === "all" || s.category === currentCategory;
+        const matchText = s.title.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      document.getElementById("seriesCounter").textContent = `${filtered.length} series`;
+
+      if (seriesList[0]) {
+        const heroImg = document.getElementById("heroImg");
+        heroImg.onerror = () => { heroImg.src = seriesList[0].fallbackCover || FALLBACK_COVERS.s1; };
+        heroImg.src = seriesList[0].cover;
+        document.getElementById("heroTag").textContent = `${seriesList[0].category} • ESTRENO`;
+        document.getElementById("heroTitle").textContent = seriesList[0].title;
+        document.getElementById("heroMeta").textContent = `${seriesList[0].episodes.length} Episodio(s) disponible(s) • ${seriesList[0].views} vistas`;
+      }
+
+      filtered.forEach(series => {
+        const card = document.createElement("div");
+        card.className = "drama-card";
+        card.onclick = () => openSeriesModal(series.id);
+        const fb = series.fallbackCover || FALLBACK_COVERS.s1;
+        card.innerHTML = `
+          <div class="poster-wrap">
+            <img src="${series.cover}" alt="${series.title}" onerror="this.src='${fb}'" />
+            <span class="poster-badge">${series.category}</span>
+            <span class="poster-views">▶ ${series.views}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-title">${series.title}</div>
+            <div class="card-eps">${series.episodes.length} capítulo(s)</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openSeriesModal(seriesId) {
+      activeSeriesId = seriesId;
+      const series = seriesList.find(s => s.id === seriesId);
+      if (!series) return;
+
+      const modalPoster = document.getElementById("modalPoster");
+      modalPoster.onerror = () => { modalPoster.src = series.fallbackCover || FALLBACK_COVERS.s1; };
+      modalPoster.src = series.cover;
+      document.getElementById("modalTitle").textContent = series.title;
+      document.getElementById("modalDesc").textContent = series.desc;
+      document.getElementById("modalEpCount").textContent = `${series.episodes.length} caps`;
+
+      const epGrid = document.getElementById("modalEpGrid");
+      epGrid.innerHTML = "";
+
+      series.episodes.forEach((ep, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "ep-btn";
+        btn.innerHTML = `Cap ${ep.num}${!ep.free ? '<span class="ep-lock">🔒</span>' : ''}`;
+        btn.onclick = () => {
+          closeSeriesModal();
+          playEpisode(series.id, idx);
+        };
+        epGrid.appendChild(btn);
+      });
+
+      document.getElementById("seriesModal").classList.add("open");
+    }
+
+    function closeSeriesModal(e) {
+      if (!e || e.target.id === "seriesModal") {
+        document.getElementById("seriesModal").classList.remove("open");
+      }
+    }
+
+    function playEpisode(seriesId, epIdx) {
+      const series = seriesList.find(s => s.id === seriesId);
+      if (!series || !series.episodes[epIdx]) return;
+
+      const ep = series.episodes[epIdx];
+      if (!ep.free) {
+        pendingUnlock = { seriesId, epIdx };
+        document.getElementById("unlockText").textContent = `El Capítulo ${ep.num} de "${series.title}" requiere 20 monedas o recompensa gratis.`;
+        document.getElementById("unlockModal").classList.add("open");
+        return;
+      }
+
+      activeSeriesId = seriesId;
+      activeEpIndex = epIdx;
+      document.getElementById("pauseIndicator").classList.remove("show");
+      document.getElementById("playerSeriesName").textContent = series.title;
+      document.getElementById("playerEpName").textContent = `Episodio ${ep.num}: ${ep.title}`;
+      document.getElementById("playerOverlay").classList.add("open");
+
+      stopAllEngines();
+
+      if (ep.url && ep.url.trim() !== "") {
+        startRealVideoEngine(series, ep);
+      } else {
+        startCanvasDramaEngine(series, ep);
+      }
+    }
+
+    function stopAllEngines() {
+      isPlaying = false;
+      if (canvasAnimId) {
+        cancelAnimationFrame(canvasAnimId);
+        canvasAnimId = null;
+      }
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+    }
+
+    function startRealVideoEngine(series, ep) {
+      mode = "video";
+      canvasEl.style.display = "none";
+      videoEl.style.display = "block";
+      document.getElementById("playerSubtitle").textContent = `Ep. ${ep.num}: ${ep.title}`;
+
+      const fallbackToCanvas = () => {
+        startCanvasDramaEngine(series, ep);
+      };
+
+      videoEl.onerror = fallbackToCanvas;
+
+      if (ep.url.includes(".m3u8") && window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls();
+        hlsInstance.loadSource(ep.url);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          videoEl.playbackRate = playbackRate;
+          videoEl.play().then(() => { isPlaying = true; }).catch(fallbackToCanvas);
+        });
+        hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) fallbackToCanvas();
+        });
+      } else {
+        videoEl.src = ep.url;
+        videoEl.playbackRate = playbackRate;
+        videoEl.play().then(() => { isPlaying = true; }).catch(fallbackToCanvas);
+      }
+    }
+
+    function startCanvasDramaEngine(series, ep) {
+      mode = "canvas";
+      videoEl.style.display = "none";
+      canvasEl.style.display = "block";
+      simElapsed = 0;
+      isPlaying = true;
+      lastTimestamp = performance.now();
+      document.getElementById("durationLabel").textContent = formatTime(simDuration);
+
+      const lines = ep.lines && ep.lines.length ? ep.lines : [
+        { speaker: "ESCENA", text: ep.title }
+      ];
+      const colors = series.theme || ["#3a1228", "#0d0d16"];
+
+      function renderFrame(now) {
+        if (mode !== "canvas") return;
+        const dt = (now - lastTimestamp) / 1000;
+        lastTimestamp = now;
+
+        if (isPlaying) {
+          simElapsed += dt * playbackRate;
+          if (simElapsed >= simDuration) {
+            nextEpisode();
+            return;
+          }
+        }
+
+        const pct = Math.min(100, (simElapsed / simDuration) * 100);
+        document.getElementById("seekBar").value = pct;
+        document.getElementById("currentTimeLabel").textContent = formatTime(simElapsed);
+
+        const lineIndex = Math.min(lines.length - 1, Math.floor((simElapsed / simDuration) * lines.length));
+        const currentLine = lines[lineIndex];
+        document.getElementById("playerSubtitle").textContent = `${currentLine.speaker}: "${currentLine.text}"`;
+
+        const w = canvasEl.width;
+        const h = canvasEl.height;
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, colors[0]);
+        grad.addColorStop(1, colors[1]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        const pulse = Math.sin(simElapsed * 2.5) * 18;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+        ctx.beginPath();
+        ctx.arc(w * 0.5 + pulse, h * 0.34, 175, 0, Math.PI * 2);
+        ctx.fill();
+
+        const leftSpeaking = lineIndex % 2 === 0;
+        drawCharacterSilhouette(w * 0.32, h * 0.48, leftSpeaking, "#ff2a55");
+        drawCharacterSilhouette(w * 0.68, h * 0.48, !leftSpeaking, "#f5b942");
+
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillRect(w * 0.5 - 140, 110, 280, 36);
+        ctx.fillStyle = "#f5b942";
+        ctx.font = "bold 17px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(`HABLA: ${currentLine.speaker}`, w * 0.5, 134);
+
+        for (let i = 0; i < 16; i++) {
+          const barH = isPlaying ? (12 + Math.abs(Math.sin(simElapsed * 9 + i)) * 34) : 8;
+          ctx.fillStyle = leftSpeaking ? "#ff2a55" : "#f5b942";
+          ctx.fillRect(w * 0.5 - 128 + i * 16, h * 0.66 - barH / 2, 9, barH);
+        }
+
+        canvasAnimId = requestAnimationFrame(renderFrame);
+      }
+
+      canvasAnimId = requestAnimationFrame(renderFrame);
+    }
+
+    function drawCharacterSilhouette(cx, cy, active, ringColor) {
+      ctx.save();
+      if (active) {
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 65, 58, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = active ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.1)";
+      ctx.beginPath();
+      ctx.arc(cx, cy - 65, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 55, 68, 82, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    videoEl.addEventListener("timeupdate", () => {
+      if (mode !== "video" || !videoEl.duration) return;
+      document.getElementById("seekBar").value = (videoEl.currentTime / videoEl.duration) * 100;
+      document.getElementById("currentTimeLabel").textContent = formatTime(videoEl.currentTime);
+      document.getElementById("durationLabel").textContent = formatTime(videoEl.duration);
+    });
+
+    videoEl.addEventListener("ended", () => { if (mode === "video") nextEpisode(); });
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" + s : s}`;
+    }
+
+    function seekPlayback(val) {
+      if (mode === "video" && videoEl.duration) {
+        videoEl.currentTime = (val / 100) * videoEl.duration;
+      } else if (mode === "canvas") {
+        simElapsed = (val / 100) * simDuration;
+      }
+    }
+
+    function togglePlayPause() {
+      const ind = document.getElementById("pauseIndicator");
+      if (mode === "video") {
+        if (videoEl.paused) {
+          videoEl.play();
+          isPlaying = true;
+          ind.classList.remove("show");
+        } else {
+          videoEl.pause();
+          isPlaying = false;
+          ind.classList.add("show");
+        }
+      } else {
+        isPlaying = !isPlaying;
+        lastTimestamp = performance.now();
+        ind.classList.toggle("show", !isPlaying);
+      }
+    }
+
+    function cycleSpeed() {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      playbackRate = speeds[speedIdx];
+      if (mode === "video") videoEl.playbackRate = playbackRate;
+      document.getElementById("speedBtn").textContent = playbackRate.toFixed(2).replace(".00", ".0") + "x";
+    }
+
+    function nextEpisode() {
+      const series = seriesList.find(s => s.id === activeSeriesId);
+      if (!series) return;
+      if (activeEpIndex + 1 < series.episodes.length) {
+        playEpisode(activeSeriesId, activeEpIndex + 1);
+      } else {
+        isPlaying = false;
+        showToast("Fin de los capítulos disponibles");
+      }
+    }
+
+    function prevEpisode() {
+      if (activeEpIndex > 0) {
+        playEpisode(activeSeriesId, activeEpIndex - 1);
+      } else {
+        showToast("Estás en el Capítulo 1");
+      }
+    }
+
+    function closePlayer() {
+      stopAllEngines();
+      document.getElementById("playerOverlay").classList.remove("open");
+    }
+
+    function toggleLike(btn) {
+      const icon = btn.querySelector("span");
+      icon.textContent = icon.textContent === "🤍" ? "❤️" : "🤍";
+    }
+
+    function closeUnlockModal() {
+      document.getElementById("unlockModal").classList.remove("open");
+    }
+
+    function confirmCoinUnlock() {
+      if (!pendingUnlock) return;
+      if (coins < 20) {
+        showToast("Monedas insuficientes. Toca + arriba.");
+        return;
+      }
+      coins -= 20;
+      const series = seriesList.find(s => s.id === pendingUnlock.seriesId);
+      series.episodes[pendingUnlock.epIdx].free = true;
+      saveState();
+      closeUnlockModal();
+      showToast("Desbloqueado (-20 🪙)");
+      playEpisode(pendingUnlock.seriesId, pendingUnlock.epIdx);
+    }
+
+    function confirmAdUnlock() {
+      if (!pendingUnlock) return;
+      const series = seriesList.find(s => s.id === pendingUnlock.seriesId);
+      series.episodes[pendingUnlock.epIdx].free = true;
+      saveState();
+      closeUnlockModal();
+      showToast("Capítulo desbloqueado 🎬");
+      playEpisode(pendingUnlock.seriesId, pendingUnlock.epIdx);
+    }
+
+    function switchTab(tab) {
+      document.getElementById("viewHome").classList.toggle("active", tab === "home");
+      document.getElementById("viewStudio").classList.toggle("active", tab === "studio");
+      document.getElementById("navHome").classList.toggle("active", tab === "home");
+      document.getElementById("navStudio").classList.toggle("active", tab === "studio");
+    }
+
+    function populateStudioSelect() {
+      const sel = document.getElementById("studioSeriesSelect");
+      sel.innerHTML = "";
+      seriesList.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.title} (${s.episodes.length} caps)`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function addEpisodeToSeries() {
+      const sId = document.getElementById("studioSeriesSelect").value;
+      const title = document.getElementById("epTitleInput").value.trim() || "Nuevo episodio";
+      const urlInput = document.getElementById("epUrlInput").value.trim();
+      const fileInput = document.getElementById("epFileInput");
+      const isFree = document.getElementById("epFreeSelect").value === "true";
+
+      const series = seriesList.find(s => s.id === sId);
+      if (!series) return;
+
+      let finalUrl = urlInput;
+      if (fileInput.files && fileInput.files[0]) {
+        finalUrl = URL.createObjectURL(fileInput.files[0]);
+      }
+
+      const nextNum = series.episodes.length + 1;
+      series.episodes.push({
+        num: nextNum,
+        title,
+        free: isFree,
+        url: finalUrl,
+        lines: [{ speaker: "ESCENA", text: title }]
+      });
+
+      saveState();
+      renderCatalog();
+      document.getElementById("epTitleInput").value = "";
+      document.getElementById("epUrlInput").value = "";
+      fileInput.value = "";
+      showToast(`Cap. ${nextNum} guardado ✅`);
+      switchTab("home");
+    }
+
+    function createNewSeries() {
+      const title = document.getElementById("newSeriesTitle").value.trim();
+      const cat = document.getElementById("newSeriesCat").value;
+      const desc = document.getElementById("newSeriesDesc").value.trim() || "Minidrama vertical exclusivo.";
+      const coverFile = document.getElementById("newSeriesCoverFile");
+
+      if (!title) {
+        showToast("Escribe el nombre del minidrama");
+        return;
+      }
+
+      const finishCreate = (coverDataUrl) => {
+        seriesList.unshift({
+          id: "s_" + Date.now(),
+          title,
+          category: cat,
+          views: "Nueva",
+          theme: ["#2b1338", "#0b0b12"],
+          desc,
+          cover: coverDataUrl,
+          fallbackCover: coverDataUrl,
+          episodes: [
+            { num: 1, title: "Estreno", free: true, url: "", lines: [{ speaker: "ESTRENO", text: `Capítulo 1 de ${title}` }] }
+          ]
+        });
+        saveState();
+        renderCatalog();
+        document.getElementById("newSeriesTitle").value = "";
+        document.getElementById("newSeriesDesc").value = "";
+        coverFile.value = "";
+        showToast("Minidrama creado 🎬");
+        switchTab("home");
+      };
+
+      if (coverFile.files && coverFile.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => finishCreate(e.target.result);
+        reader.readAsDataURL(coverFile.files[0]);
+      } else {
+        finishCreate(makePosterSVG(title.toUpperCase(), cat.toUpperCase(), "#2b1338", "#0b0b12", "ESTRENO"));
+      }
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem("dec_series_v4");
+      localStorage.removeItem("dec_coins_v4");
+      seriesList = JSON.parse(JSON.stringify(DEFAULT_SERIES));
+      coins = 120;
+      saveState();
+      renderCatalog();
+      showToast("Catálogo base restaurado");
+    }
+
+    document.getElementById("coinCount").textContent = coins;
+    populateStudioSelect();
+    renderCatalog();
+  </script>
+</body>
+</html>
